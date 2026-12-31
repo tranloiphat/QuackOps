@@ -2,6 +2,7 @@
   box-sizing: border-box;
   margin: 0;
   padding: 0;
+  user-select: none;
 }
 
 html,
@@ -14,4 +15,72 @@ body,
   background: #10251f;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   color: #f4f7f2;
+}
+
+.hud-panel {
+  position: fixed;
+  top: 14px;
+  left: 14px;
+  background: rgba(14, 28, 23, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(6px);
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-size: 12px;
+  line-height: 1.7;
+  pointer-events: none;
+}
+
+.hud-title {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: #ffd84d;
+  margin-bottom: 4px;
+}
+
+.hud-keys {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.hud-keys kbd {
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 4px;
+  padding: 0 5px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.hud-debug {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  color: #cde3d7;
+}
+
+.hud-debug strong {
+  color: #ffd84d;
+}
+
+.lock-hint {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(14, 28, 23, 0.82);
+  border: 1px solid rgba(255, 216, 77, 0.45);
+  color: #ffd84d;
+  padding: 8px 16px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+
+.lock-hint.hidden {
+  opacity: 0;
 }

@@ -8,7 +8,27 @@
   <body>
     <div id="app">
       <canvas id="game-canvas"></canvas>
-      <!-- TODO (Buoc 3 & 5): Them HUD (HP, Hotbar, REVEALED!, Binoculars Overlay) -->
+
+      <!-- Minimal Step 3 HUD -->
+      <div class="hud-panel">
+        <div class="hud-title">QUACK OPS • STEP 3</div>
+        <div class="hud-keys">
+          <span><kbd>WASD</kbd> Move / Swim</span>
+          <span><kbd>Space</kbd> Hop</span>
+          <span><kbd>Mouse</kbd> Look (<kbd>ESC</kbd> unlock)</span>
+        </div>
+        <div class="hud-debug">
+          State: <strong id="hud-state">IDLE</strong>
+          &nbsp;|&nbsp;
+          Surface: <strong id="hud-surface">DOCK / LAND</strong>
+          &nbsp;|&nbsp;
+          Pos: <strong id="hud-pos">(0.0, 18.0)</strong>
+        </div>
+      </div>
+
+      <div id="lock-hint" class="lock-hint">
+        Click anywhere on the pond to lock mouse &amp; look around
+      </div>
     </div>
     <script type="module" src="/src/main.ts"></script>
   </body>

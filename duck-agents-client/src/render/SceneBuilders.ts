@@ -142,7 +142,8 @@ export class SwampMapBuilder {
       flatShading: true,
     });
     const bankMesh = new THREE.Mesh(bankGeo, bankMat);
-    bankMesh.position.y = this.bankLevel;
+    // Tru di bevelThickness (0.25) de mat tren cung cua bo co nam CHINH XAC tai this.bankLevel
+    bankMesh.position.y = this.bankLevel - 0.25;
     bankMesh.receiveShadow = true;
     scene.add(bankMesh);
   }
@@ -351,6 +352,9 @@ export class DuckMeshBuilder {
     model.position.x -= center.x;
     model.position.z -= center.z;
     model.position.y -= scaledBox.min.y;
+
+    // Chuan hoa huong mat mo vit luon quay ve truc -Z (huong forward chuan cua Three.js)
+    model.rotation.y = Math.PI;
 
     const wrapper = new THREE.Group();
     wrapper.add(model);
