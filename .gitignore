@@ -1,0 +1,25 @@
+# OS & IDE
+.DS_Store
+.idea/
+.vscode/
+*.swp
+*.iml
+
+# Frontend (Node / Vite / TypeScript)
+node_modules/
+dist/
+*.local
+npm-debug.log*
+
+# Backend (Java / Maven / Spring Boot)
+target/
+*.class
+*.jar
+*.war
+.mvn/timing.properties
+!.mvn/wrapper/maven-wrapper.jar
+
+# Environment secrets
+.env
+.env.*
+!.env.example

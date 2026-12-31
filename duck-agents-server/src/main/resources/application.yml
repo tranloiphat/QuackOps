@@ -1,0 +1,25 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: duck-agents-server
+  datasource:
+    url: jdbc:mysql://localhost:3306/duck_agents?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+    username: duck_user
+    password: duck_password
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+
+duck-agents:
+  game:
+    tick-rate-hz: 20
+    match-duration-seconds: 240
+    max-players-per-room: 6
+    npc-duck-count: 14
