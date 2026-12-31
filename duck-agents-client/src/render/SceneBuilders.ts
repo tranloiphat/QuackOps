@@ -10,6 +10,12 @@ export interface DockRect {
   topY: number;
 }
 
+export interface CircleObstacle {
+  x: number;
+  z: number;
+  radius: number;
+}
+
 /**
  * [PHAN VUNG: RENDER - 3D Swamp Pond Map]
  * Dung ban do Ao ho / Dam lay Low-Poly:
@@ -34,6 +40,7 @@ export class SwampMapBuilder {
     { minX: -2.2, maxX: 2.2, minZ: -24.5, maxZ: -15.5, topY: 0.72 },
   ];
 
+  public readonly obstacles: CircleObstacle[] = [];
   private waterMesh: THREE.Mesh | null = null;
 
   public build(scene: THREE.Scene): void {
@@ -79,14 +86,30 @@ export class SwampMapBuilder {
     return this.bankLevel;
   }
 
-  public clampToMap(x: number, z: number): { x: number; z: number } {
-    const dist = Math.hypot(x, z);
+  public clampToMap(x: number, z: number, duckRadius = 0.55): { x: number; z: number } {
+    let nx = x;
+    let nz = z;
+
+    // Day muot ra khoi than cay & tang da quanh bo
+    for (const obs of this.obstacles) {
+      const dx = nx - obs.x;
+      const dz = nz - obs.z;
+      const dist = Math.hypot(dx, dz);
+      const minDist = obs.radius + duckRadius;
+      if (dist > 0.0001 && dist < minDist) {
+        const push = minDist - dist;
+        nx += (dx / dist) * push;
+        nz += (dz / dist) * push;
+      }
+    }
+
+    const dist = Math.hypot(nx, nz);
     const maxR = this.mapRadius - 2.0;
     if (dist > maxR) {
       const scale = maxR / dist;
-      return { x: x * scale, z: z * scale };
+      return { x: nx * scale, z: nz * scale };
     }
-    return { x, z };
+    return { x: nx, z: nz };
   }
 
   // --- CAC HAM DUNG HINH 3D LOW-POLY ---
@@ -303,16 +326,21 @@ export class SwampMapBuilder {
       tree.add(crown2);
 
       scene.add(tree);
+      this.obstacles.push({ x, z, radius: 0.72 });
 
       if (i % 2 === 0) {
+        const rockRadius = 0.9 + (i % 3) * 0.25;
+        const rx = x * 0.84;
+        const rz = z * 0.84;
         const rock = new THREE.Mesh(
-          new THREE.DodecahedronGeometry(0.9 + (i % 3) * 0.25, 0),
+          new THREE.DodecahedronGeometry(rockRadius, 0),
           rockMat
         );
-        rock.position.set(x * 0.84, this.bankLevel + 0.25, z * 0.84);
+        rock.position.set(rx, this.bankLevel + 0.25, rz);
         rock.castShadow = true;
         rock.receiveShadow = true;
         scene.add(rock);
+        this.obstacles.push({ x: rx, z: rz, radius: rockRadius * 0.85 });
       }
     }
   }
@@ -321,6 +349,7 @@ export class SwampMapBuilder {
 export class DuckMeshBuilder {
   private static readonly loader = new GLTFLoader();
   private static templatePromise: Promise<THREE.Group> | null = null;
+  private static readonly propCache = new Map<string, Promise<THREE.Group>>();
 
   /**
    * Flyweight Pattern: chi tai file duck.glb DUNG 1 LAN lam mau goc,
@@ -374,9 +403,20 @@ export class DuckMeshBuilder {
   }
 
   /**
-   * Nap dao cu (sung luc, kinh ram) tu file .glb, tu dong chuan hoa kich thuoc va can giua.
+   * Flyweight cache cho dao cu (sung luc, kinh ram): tai 1 lan, clone cho Player & cac Bot.
    */
   public static async loadPropModel(url: string, targetSize: number): Promise<THREE.Group> {
+    const cacheKey = `${url}@${targetSize}`;
+    let promise = this.propCache.get(cacheKey);
+    if (!promise) {
+      promise = this.loadPropTemplate(url, targetSize);
+      this.propCache.set(cacheKey, promise);
+    }
+    const template = await promise;
+    return template.clone(true);
+  }
+
+  private static async loadPropTemplate(url: string, targetSize: number): Promise<THREE.Group> {
     const gltf = await this.loader.loadAsync(url);
     const model = gltf.scene;
 

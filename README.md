@@ -10,7 +10,7 @@
 
 - **Frontend (3D Web Client):** `TypeScript`, `Three.js`, `Vite`, `HTML5/CSS3`
 - **Backend (Planned Phase 2–3):** `Java 21`, `Spring Boot 3`, `Spring WebSocket`, `Spring Security (JWT)`, `Spring Data JPA`
-- **Database & State:** `PostgreSQL` (persistent users, stats, match history, leaderboards — see [`docs/schema.sql`](./docs/schema.sql)) + In-Memory / `Redis` for 20Hz live room state.
+- **Database & State:** `MySQL 8.0` (persistent users, stats, match history, leaderboards — see [`docs/schema.sql`](./docs/schema.sql)) + In-Memory / `Redis` for 20Hz live room state.
 - **Desktop Packaging (Planned Phase 5):** `Electron` / `Tauri`
 
 ---
@@ -21,7 +21,7 @@
 Game ShootingDuck/
 ├── docs/
 │   ├── mockup.jpg             # 3D Low-Poly UI concept mockup
-│   └── schema.sql             # PostgreSQL DDL & composite indexes
+│   └── schema.sql             # MySQL 8.0 DDL & composite indexes
 ├── duck-agents-client/        # Phase 1: TypeScript + Three.js 3D Web Client
 └── duck-agents-server/        # Phase 2-3: Java 21 + Spring Boot 3 Backend
 ```
