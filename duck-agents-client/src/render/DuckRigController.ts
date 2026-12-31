@@ -61,6 +61,16 @@ export class DuckRigController {
     });
   }
 
+  public getBone(name: string): THREE.Object3D | null {
+    return this.bones.get(name)?.bone ?? null;
+  }
+
+  public resetToRestPose(): void {
+    for (const entry of this.bones.values()) {
+      entry.bone.quaternion.copy(entry.restQuat);
+    }
+  }
+
   public update(
     walkPhase: number,
     speedRatio: number,

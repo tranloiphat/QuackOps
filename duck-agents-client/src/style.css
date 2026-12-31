@@ -17,6 +17,10 @@ body,
   color: #f4f7f2;
 }
 
+.hidden {
+  display: none !important;
+}
+
 .hud-panel {
   position: fixed;
   background: rgba(14, 28, 23, 0.78);
@@ -54,7 +58,7 @@ body,
 .bottom-left {
   bottom: 18px;
   left: 18px;
-  width: 230px;
+  width: 225px;
 }
 
 .hud-title {
@@ -67,7 +71,7 @@ body,
 
 .hud-keys {
   display: flex;
-  gap: 10px;
+  gap: 8px;
   flex-wrap: wrap;
 }
 
@@ -98,7 +102,7 @@ body,
   font-weight: 700;
   letter-spacing: 0.06em;
   color: #dce7e0;
-  margin-bottom: 5px;
+  margin-bottom: 4px;
 }
 
 .bar-track {
@@ -111,21 +115,214 @@ body,
 
 .bar-fill {
   height: 100%;
+  transition: width 0.1s linear;
+}
+
+.bar-fill.hp {
+  background: linear-gradient(90deg, #2ecc71, #6ee787);
+}
+
+.bar-fill.stamina {
   background: linear-gradient(90deg, #f39c12, #ffd84d);
-  transition: width 0.08s linear;
+}
+
+/* Crosshair & Toast */
+.crosshair {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  width: 22px;
+  height: 22px;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.crosshair::before,
+.crosshair::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: rgba(255, 255, 255, 0.85);
+  box-shadow: 0 0 3px rgba(0, 0, 0, 0.85);
+}
+
+.crosshair::before {
+  width: 14px;
+  height: 2px;
+}
+
+.crosshair::after {
+  width: 2px;
+  height: 14px;
+}
+
+.crosshair.armed::before,
+.crosshair.armed::after {
+  background: #ff595e;
+}
+
+.toast-banner {
+  position: fixed;
+  top: 18%;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(14, 28, 23, 0.92);
+  border: 1px solid rgba(255, 216, 77, 0.6);
+  color: #ffd84d;
+  padding: 8px 18px;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 13px;
+  pointer-events: none;
+}
+
+.toast-banner.danger {
+  border-color: rgba(255, 89, 94, 0.8);
+  color: #ff7578;
+}
+
+/* Hotbar */
+.hotbar {
+  position: fixed;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.slot {
+  position: relative;
+  width: 76px;
+  height: 66px;
+  background: rgba(14, 28, 23, 0.8);
+  border: 2px solid rgba(255, 255, 255, 0.18);
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  transition: transform 0.1s ease, border-color 0.15s ease;
+}
+
+.slot.active {
+  border-color: #ffd84d;
+  background: rgba(255, 216, 77, 0.18);
+  transform: translateY(-4px);
+}
+
+.slot-num {
+  position: absolute;
+  top: 4px;
+  left: 6px;
+  font-size: 10px;
+  font-weight: 700;
+  opacity: 0.7;
+}
+
+.slot-icon {
+  font-size: 20px;
+}
+
+.slot-name {
+  font-size: 10px;
+  font-weight: 600;
+}
+
+/* Bottom Right (REVEALED + Ammo) */
+.bottom-right-stack {
+  position: fixed;
+  bottom: 18px;
+  right: 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.revealed-badge {
+  background: #e63946;
+  color: #fff;
+  font-weight: 900;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  padding: 6px 14px;
+  border-radius: 8px;
+  box-shadow: 0 0 18px rgba(230, 57, 70, 0.65);
+  animation: pulseReveal 0.8s infinite alternate;
+}
+
+@keyframes pulseReveal {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.05);
+  }
+}
+
+.ammo-panel {
+  position: static;
+  min-width: 155px;
+  text-align: right;
+}
+
+.ammo-label {
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  color: #ffd84d;
+  font-weight: 700;
+}
+
+.ammo-value {
+  font-size: 20px;
+  font-weight: 800;
+}
+
+/* Binoculars 4.0x Overlay */
+#binoculars-overlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+
+.bino-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.bino-hud {
+  position: absolute;
+  bottom: 106px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(0, 0, 0, 0.72);
+  border: 1px solid rgba(110, 231, 135, 0.5);
+  color: #6ee787;
+  padding: 5px 14px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
 }
 
 .lock-hint {
   position: fixed;
-  bottom: 20px;
+  bottom: 96px;
   left: 50%;
   transform: translateX(-50%);
-  background: rgba(14, 28, 23, 0.82);
+  background: rgba(14, 28, 23, 0.84);
   border: 1px solid rgba(255, 216, 77, 0.45);
   color: #ffd84d;
-  padding: 8px 16px;
+  padding: 6px 14px;
   border-radius: 999px;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 600;
   pointer-events: none;
   transition: opacity 0.2s ease;

@@ -9,45 +9,113 @@
     <div id="app">
       <canvas id="game-canvas"></canvas>
 
-      <!-- Top-Left: Disguise Controls & Debug State -->
+      <!-- Binoculars 4.0x Overlay (SVG Mask: 2 clear circular lenses) -->
+      <div id="binoculars-overlay" class="hidden">
+        <svg class="bino-svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
+          <defs>
+            <mask id="bino-cutout">
+              <rect width="1600" height="900" fill="white" />
+              <circle cx="570" cy="450" r="330" fill="black" />
+              <circle cx="1030" cy="450" r="330" fill="black" />
+            </mask>
+          </defs>
+          <rect width="1600" height="900" fill="rgba(4, 10, 8, 0.94)" mask="url(#bino-cutout)" />
+          <circle cx="570" cy="450" r="330" fill="none" stroke="rgba(110, 231, 135, 0.35)" stroke-width="4" />
+          <circle cx="1030" cy="450" r="330" fill="none" stroke="rgba(110, 231, 135, 0.35)" stroke-width="4" />
+          <!-- Subtle center reticle ticks -->
+          <line x1="765" y1="450" x2="788" y2="450" stroke="rgba(110, 231, 135, 0.7)" stroke-width="2" />
+          <line x1="812" y1="450" x2="835" y2="450" stroke="rgba(110, 231, 135, 0.7)" stroke-width="2" />
+          <line x1="800" y1="415" x2="800" y2="438" stroke="rgba(110, 231, 135, 0.7)" stroke-width="2" />
+          <line x1="800" y1="462" x2="800" y2="485" stroke="rgba(110, 231, 135, 0.7)" stroke-width="2" />
+        </svg>
+        <div class="bino-hud">ZOOM 4.0x — INSPECTING FLOCK</div>
+      </div>
+
+      <!-- Center Crosshair & Toast -->
+      <div id="crosshair" class="crosshair"></div>
+      <div id="toast-banner" class="toast-banner hidden"></div>
+
+      <!-- Top-Left: Disguise & Weapon Keys -->
       <div class="hud-panel top-left">
-        <div class="hud-title">QUACK OPS • STEP 4 (DISGUISE &amp; FLOCK)</div>
+        <div class="hud-title">QUACK OPS • STEP 5 (SPY GEAR)</div>
         <div class="hud-keys">
-          <span><kbd>WASD</kbd> Move / Swim</span>
+          <span><kbd>WASD</kbd> Move</span>
           <span><kbd>Q</kbd> Quack</span>
           <span><kbd>E</kbd> Dive</span>
-          <span><kbd>F</kbd> Peck / Eat</span>
-          <span><kbd>Space</kbd> Hop</span>
+          <span><kbd>F</kbd> Peck</span>
+          <span><kbd>1-4</kbd> Gear</span>
+          <span><kbd>R</kbd> Reload</span>
         </div>
         <div class="hud-debug">
           State: <strong id="hud-state">IDLE</strong>
           &nbsp;|&nbsp;
-          Surface: <strong id="hud-surface">DOCK / LAND</strong>
-          &nbsp;|&nbsp;
-          Pos: <strong id="hud-pos">(0.0, 18.0)</strong>
+          Surface: <strong id="hud-surface">LAND</strong>
         </div>
       </div>
 
-      <!-- Top-Right: Crumbs & Flock Count -->
+      <!-- Top-Right: Flock & Crumbs -->
       <div class="hud-panel top-right">
-        <span>🦆 NPC Flock: <strong id="hud-flock">14</strong></span>
+        <span>🦆 Flock: <strong id="hud-flock">14</strong></span>
         <span class="sep">|</span>
         <span>🍞 Crumbs: <strong id="hud-crumbs">0</strong></span>
       </div>
 
-      <!-- Bottom-Left: Stamina Bar -->
+      <!-- Bottom-Left: HP & Stamina -->
       <div class="hud-panel bottom-left">
         <div class="bar-label">
-          <span>STAMINA (HOLD E TO DIVE)</span>
+          <span>HP</span>
+          <span id="hud-hp-text">100 / 100</span>
+        </div>
+        <div class="bar-track">
+          <div id="hud-hp-fill" class="bar-fill hp" style="width: 100%"></div>
+        </div>
+
+        <div class="bar-label" style="margin-top: 8px">
+          <span>STAMINA (E: DIVE)</span>
           <span id="hud-stamina-text">100%</span>
         </div>
         <div class="bar-track">
-          <div id="hud-stamina-fill" class="bar-fill" style="width: 100%"></div>
+          <div id="hud-stamina-fill" class="bar-fill stamina" style="width: 100%"></div>
+        </div>
+      </div>
+
+      <!-- Bottom-Center: 4-Slot Hotbar -->
+      <div class="hotbar">
+        <div class="slot" data-slot="1">
+          <span class="slot-num">1</span>
+          <span class="slot-icon">🔫</span>
+          <span class="slot-name">Revolver</span>
+        </div>
+        <div class="slot" data-slot="2">
+          <span class="slot-num">2</span>
+          <span class="slot-icon">🔭</span>
+          <span class="slot-name">Binoculars</span>
+        </div>
+        <div class="slot" data-slot="3">
+          <span class="slot-num">3</span>
+          <span class="slot-icon">🍞</span>
+          <span class="slot-name">Bread Bomb</span>
+        </div>
+        <div class="slot active" data-slot="4">
+          <span class="slot-num">4</span>
+          <span class="slot-icon">🦆</span>
+          <span class="slot-name">Disguise</span>
+        </div>
+      </div>
+
+      <!-- Bottom-Right: REVEALED! & Ammo -->
+      <div class="bottom-right-stack">
+        <div id="revealed-badge" class="revealed-badge hidden">
+          🕶️ REVEALED! <span id="revealed-timer">5.0s</span>
+        </div>
+        <div class="hud-panel ammo-panel">
+          <div class="ammo-label" id="weapon-label">DISGUISE MODE</div>
+          <div class="ammo-value" id="ammo-value">HIDDEN</div>
         </div>
       </div>
 
       <div id="lock-hint" class="lock-hint">
-        Click anywhere on the pond to lock mouse &amp; blend into the flock
+        Click the pond to lock mouse • Press 1 for Revolver, 2 for Binoculars, 3 for Bread Bomb
       </div>
     </div>
     <script type="module" src="/src/main.ts"></script>

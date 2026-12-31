@@ -29,6 +29,9 @@ export class SoundManager {
       this.preloadStarted = true;
       void this.loadSound('quack', '/assets/sounds/quack.mp3');
       void this.loadSound('dive', '/assets/sounds/dive.mp3');
+      void this.loadSound('revolver', '/assets/sounds/revolver.mp3');
+      void this.loadSound('reload', '/assets/sounds/gunreload.mp3');
+      void this.loadSound('explosion', '/assets/sounds/explosion.mp3');
       void this.loadSound('step_land', '/assets/sounds/step_land.mp3');
       void this.loadSound('step_water', '/assets/sounds/step_water.mp3');
     }
@@ -233,5 +236,81 @@ export class SoundManager {
     gain.connect(ctx.destination);
     osc.start(now);
     osc.stop(now + 0.14);
+  }
+
+  public playRevolver(volume = 0.5): void {
+    const pitch = 0.96 + Math.random() * 0.08;
+    if (this.playBuffer('revolver', volume, pitch)) return;
+
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const len = Math.floor(ctx.sampleRate * 0.14);
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.22));
+    }
+    const noise = ctx.createBufferSource();
+    noise.buffer = buf;
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(volume * 0.6, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+    noise.connect(gain);
+    gain.connect(ctx.destination);
+    noise.start(now);
+  }
+
+  public playReload(volume = 0.45): void {
+    if (this.playBuffer('reload', volume, 1.0)) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'square';
+    osc.frequency.setValueAtTime(520, now);
+    osc.frequency.setValueAtTime(760, now + 0.08);
+    gain.gain.setValueAtTime(0.08, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.17);
+  }
+
+  public playExplosion(volume = 0.5): void {
+    if (this.playBuffer('explosion', volume, 1.0)) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(140, now);
+    osc.frequency.exponentialRampToValueAtTime(32, now + 0.45);
+    gain.gain.setValueAtTime(volume * 0.8, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.5);
+  }
+
+  public playHit(isPenalty = false): void {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = isPenalty ? 'sawtooth' : 'sine';
+    osc.frequency.setValueAtTime(isPenalty ? 175 : 880, now);
+    osc.frequency.exponentialRampToValueAtTime(isPenalty ? 105 : 1240, now + 0.12);
+    gain.gain.setValueAtTime(0.2, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.15);
   }
 }

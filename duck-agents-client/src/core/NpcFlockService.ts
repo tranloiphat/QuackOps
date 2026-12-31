@@ -135,6 +135,21 @@ export class NpcFlockService {
   }
 
   /**
+   * Du cac con vit NPC o gan bu lai diem nem Luu dan banh mi!
+   */
+  public attractNearbyNpcs(bombX: number, bombZ: number): void {
+    for (const npc of this.npcs) {
+      const dist = Math.hypot(npc.x - bombX, npc.z - bombZ);
+      if (dist < 15 && dist > 1.5) {
+        npc.targetX = bombX + (Math.random() - 0.5) * 2.2;
+        npc.targetZ = bombZ + (Math.random() - 0.5) * 2.2;
+        npc.decisionTimer = 1.2;
+        npc.actionTimer = 0;
+      }
+    }
+  }
+
+  /**
    * Khi Player bam Q quac, toi da 3 con vit NPC o gan (trong ban kinh 13 don vi)
    * se tre 0.25s - 0.75s roi quac dap lai!
    */

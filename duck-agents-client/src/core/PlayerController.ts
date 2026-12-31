@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { StepSurface } from '../audio/SoundManager';
 import type { DuckRigController } from '../render/DuckRigController';
 import type { SwampMapBuilder } from '../render/SceneBuilders';
-import type { DuckState } from './types';
+import type { DuckState, HotbarSlot } from './types';
 
 export interface PlayerActionCallbacks {
   onQuack: () => void;
@@ -10,15 +10,18 @@ export interface PlayerActionCallbacks {
   onSplash: () => void;
   onDive: () => void;
   onStep: (surface: StepSurface) => void;
+  onShoot: () => void;
+  onReload: () => void;
+  onThrowBomb: () => void;
 }
 
 /**
  * [PHAN VUNG: CORE - PlayerController]
- * Buoc 4: Dieu khien di/boi muot + hanh dong gia dang:
- * - Q: Quack (keu quac)
- * - E: Dive (lan duoi nuoc, tieu hao Stamina)
- * - F: Peck (mo dat / nhat vun banh mi)
- * - Space: Hop (nhay)
+ * Buoc 5: Dieu khien di/boi + gia dang (Q/E/F) + Hotbar 4 o:
+ * - 1: Revolver (6/6, R nap dan, chuot trai ban)
+ * - 2: Binoculars (chuot trai/phai bat zoom 4.0x)
+ * - 3: Bread Bomb (chuot trai nem ra ao du vit NPC)
+ * - 4: Disguise Mode (cat vu khi)
  */
 export class PlayerController {
   public x = 0;
@@ -28,14 +31,27 @@ export class PlayerController {
   public vy = 0;
   public vz = 0;
   public yaw = 0;
+
+  public hp = 100;
+  public readonly maxHp = 100;
   public stamina = 100;
+  public ammo = 6;
+  public readonly maxAmmo = 6;
+  public breadBombs = 3;
+  public activeSlot: HotbarSlot = 4; // Bat dau o che do gia dang
+  public revealedTimer = 0;
+  public shootCooldown = 0;
+  public reloadTimer = 0;
+  public recoilAmount = 0;
+  public isZooming = false;
+
   public inWater = false;
   public isDiving = false;
   public state: DuckState = 'IDLE';
   public horizontalSpeed = 0;
 
   private cameraYaw = 0;
-  private cameraPitch = 0.28;
+  private cameraPitch = 0.25;
   private isPointerLocked = false;
   private isGrounded = true;
   private walkPhase = 0;
@@ -62,6 +78,36 @@ export class PlayerController {
     return this.isPointerLocked;
   }
 
+  public isArmed(): boolean {
+    return this.activeSlot === 1 || this.activeSlot === 3;
+  }
+
+  public selectSlot(slot: HotbarSlot): void {
+    this.activeSlot = slot;
+    if (slot !== 2) {
+      this.isZooming = false;
+    }
+    if (this.isArmed()) {
+      this.revealedTimer = Math.max(this.revealedTimer, 2.5);
+    }
+  }
+
+  public respawnOnDock(): void {
+    this.x = 0;
+    this.z = 18.0;
+    this.y = this.map.getGroundHeight(this.x, this.z);
+    this.vx = 0;
+    this.vy = 0;
+    this.vz = 0;
+    this.hp = this.maxHp;
+    this.stamina = 100;
+    this.ammo = this.maxAmmo;
+    this.breadBombs = 3;
+    this.revealedTimer = 0;
+    this.activeSlot = 4;
+    this.isZooming = false;
+  }
+
   private bindInputEvents(): void {
     this.canvas.addEventListener('click', () => {
       if (document.pointerLockElement !== this.canvas) {
@@ -71,14 +117,17 @@ export class PlayerController {
 
     document.addEventListener('pointerlockchange', () => {
       this.isPointerLocked = document.pointerLockElement === this.canvas;
+      if (!this.isPointerLocked) {
+        this.isZooming = false;
+      }
     });
 
     window.addEventListener('mousemove', (e) => {
       if (!this.isPointerLocked) return;
-      const sensitivity = 0.0024;
+      const sensitivity = this.isZooming ? 0.0009 : 0.0024;
       this.cameraYaw -= e.movementX * sensitivity;
       this.cameraPitch = Math.max(
-        -0.15,
+        -0.2,
         Math.min(0.85, this.cameraPitch + e.movementY * sensitivity)
       );
     });
@@ -86,6 +135,15 @@ export class PlayerController {
     window.addEventListener('keydown', (e) => {
       if (e.repeat) return;
       this.keys.add(e.code);
+
+      if (e.code === 'Digit1') this.selectSlot(1);
+      if (e.code === 'Digit2') this.selectSlot(2);
+      if (e.code === 'Digit3') this.selectSlot(3);
+      if (e.code === 'Digit4') this.selectSlot(4);
+
+      if (e.code === 'KeyR' && this.activeSlot === 1) {
+        this.tryStartReload();
+      }
 
       if (e.code === 'Space' && this.isGrounded && !this.isDiving) {
         this.vy = 5.8;
@@ -111,6 +169,48 @@ export class PlayerController {
     window.addEventListener('keyup', (e) => {
       this.keys.delete(e.code);
     });
+
+    window.addEventListener('mousedown', (e) => {
+      if (!this.isPointerLocked) return;
+
+      if (this.activeSlot === 1 && e.button === 0) {
+        this.tryFireRevolver();
+      } else if (this.activeSlot === 2 && (e.button === 0 || e.button === 2)) {
+        this.isZooming = !this.isZooming;
+      } else if (this.activeSlot === 3 && e.button === 0) {
+        this.tryThrowBomb();
+      }
+    });
+
+    window.addEventListener('contextmenu', (e) => e.preventDefault());
+  }
+
+  public tryFireRevolver(): void {
+    if (this.shootCooldown > 0 || this.reloadTimer > 0) return;
+    if (this.ammo <= 0) {
+      this.tryStartReload();
+      return;
+    }
+    this.ammo--;
+    this.shootCooldown = 0.42;
+    this.revealedTimer = Math.max(this.revealedTimer, 5.5);
+    // Hieu ung giat sung + giat nhe camera & than vit
+    this.recoilAmount = 1.0;
+    this.cameraPitch = Math.max(-0.2, this.cameraPitch - 0.032);
+    this.callbacks.onShoot();
+  }
+
+  private tryStartReload(): void {
+    if (this.reloadTimer > 0 || this.ammo === this.maxAmmo) return;
+    this.reloadTimer = 1.2;
+    this.callbacks.onReload();
+  }
+
+  private tryThrowBomb(): void {
+    if (this.breadBombs <= 0) return;
+    this.breadBombs--;
+    this.revealedTimer = Math.max(this.revealedTimer, 4.0);
+    this.callbacks.onThrowBomb();
   }
 
   public update(
@@ -119,6 +219,17 @@ export class PlayerController {
     duckMesh: THREE.Group | null,
     rig: DuckRigController | null
   ): void {
+    // 0. Cap nhat cooldown vu khi, do giat & REVEALED!
+    this.shootCooldown = Math.max(0, this.shootCooldown - dt);
+    this.revealedTimer = Math.max(0, this.revealedTimer - dt);
+    this.recoilAmount = Math.max(0, this.recoilAmount - dt * 5.2);
+    if (this.reloadTimer > 0) {
+      this.reloadTimer -= dt;
+      if (this.reloadTimer <= 0) {
+        this.ammo = this.maxAmmo;
+      }
+    }
+
     // 1. Doc huong tu WASD
     let forward = 0;
     let strafe = 0;
@@ -130,29 +241,45 @@ export class PlayerController {
     let targetVx = 0;
     let targetVz = 0;
     let rawTurn = 0;
+    const isAimingMode = this.activeSlot === 1 || this.isZooming;
 
     if (forward !== 0 || strafe !== 0) {
       const len = Math.hypot(forward, strafe);
-      forward /= len;
-      strafe /= len;
+      const normFwd = forward / len;
+      const normStrafe = strafe / len;
 
       const sinY = Math.sin(this.cameraYaw);
       const cosY = Math.cos(this.cameraYaw);
-      const wishX = -sinY * forward + cosY * strafe;
-      const wishZ = -cosY * forward - sinY * strafe;
+      const wishX = -sinY * normFwd + cosY * normStrafe;
+      const wishZ = -cosY * normFwd - sinY * normStrafe;
 
-      const targetYaw = Math.atan2(-wishX, -wishZ);
-      const angleDiff = this.shortestAngle(this.yaw, targetYaw);
-      rawTurn = Math.max(-1, Math.min(1, angleDiff * 1.4));
-
-      const turnSpeed = this.inWater ? 8.5 : 14.0;
-      this.yaw += angleDiff * (1 - Math.exp(-turnSpeed * dt));
-
-      const alignment = Math.max(0.28, Math.cos(angleDiff));
       const baseSpeed = this.isDiving ? 3.8 : this.inWater ? 5.0 : 5.6;
-      const maxSpeed = baseSpeed * alignment;
-      targetVx = -Math.sin(this.yaw) * maxSpeed;
-      targetVz = -Math.cos(this.yaw) * maxSpeed;
+
+      if (isAimingMode) {
+        // Khi dang cam sung / ong nhom: di lui (S) & strafe (A/D) truc tiep theo huong camera
+        const backpedalScale = normFwd < 0 ? 0.85 : 1.0;
+        targetVx = wishX * baseSpeed * backpedalScale;
+        targetVz = wishZ * baseSpeed * backpedalScale;
+      } else {
+        // Khi dang gia dang: xoay huong mo vit muot theo huong re kieu chim that
+        const targetYaw = Math.atan2(-wishX, -wishZ);
+        const angleDiff = this.shortestAngle(this.yaw, targetYaw);
+        rawTurn = Math.max(-1, Math.min(1, angleDiff * 1.4));
+
+        const turnSpeed = this.inWater ? 8.5 : 14.0;
+        this.yaw += angleDiff * (1 - Math.exp(-turnSpeed * dt));
+
+        const alignment = Math.max(0.28, Math.cos(angleDiff));
+        const maxSpeed = baseSpeed * alignment;
+        targetVx = -Math.sin(this.yaw) * maxSpeed;
+        targetVz = -Math.cos(this.yaw) * maxSpeed;
+      }
+    }
+
+    // Khi cam sung hoac zoom ong nhom -> quay huong vit thang theo tam ngam camera
+    if (isAimingMode) {
+      const aimDiff = this.shortestAngle(this.yaw, this.cameraYaw);
+      this.yaw += aimDiff * (1 - Math.exp(-18 * dt));
     }
 
     // 2. Gia toc & ma sat muot
@@ -232,7 +359,6 @@ export class PlayerController {
       const cadence = this.inWater ? 7.5 : 12.5;
       this.walkPhase += dt * cadence * (0.45 + speedRatio * 0.75);
 
-      // Phat dung 1 tieng buoc chan / loi nuoc moi khi 1 buoc chan cham dat
       const stepIndex = Math.floor(this.walkPhase / Math.PI);
       if (stepIndex !== this.lastStepIndex && (this.isGrounded || this.inWater) && !this.isDiving) {
         this.lastStepIndex = stepIndex;
@@ -284,7 +410,9 @@ export class PlayerController {
       duckMesh.position.set(this.x, this.y + visualOffsetY, this.z);
       duckMesh.rotation.y = this.yaw;
       duckMesh.rotation.z += (targetRoll - duckMesh.rotation.z) * (1 - Math.exp(-14 * dt));
-      duckMesh.rotation.x += (targetPitch - duckMesh.rotation.x) * (1 - Math.exp(-14 * dt));
+      // Them do giat nguoc (recoil) khi ban sung
+      const recoilPitch = this.recoilAmount * 0.22;
+      duckMesh.rotation.x += (targetPitch + recoilPitch - duckMesh.rotation.x) * (1 - Math.exp(-18 * dt));
 
       const breath = this.state === 'IDLE' ? Math.sin(elapsedTime * 2.5) * 0.02 : 0;
       const scaleY = this.squashY + breath;
@@ -294,6 +422,13 @@ export class PlayerController {
   }
 
   public updateCamera(camera: THREE.PerspectiveCamera, dt: number): void {
+    // Chuyen muot FOV khi bat/tat ong nhom 4.0x
+    const targetFov = this.isZooming ? 18 : 62;
+    if (Math.abs(camera.fov - targetFov) > 0.15) {
+      camera.fov += (targetFov - camera.fov) * (1 - Math.exp(-14 * dt));
+      camera.updateProjectionMatrix();
+    }
+
     const targetY = this.y + (this.isDiving ? 0.65 : 1.25);
     const lookDir = new THREE.Vector3(
       -Math.sin(this.cameraYaw) * Math.cos(this.cameraPitch),
@@ -301,12 +436,23 @@ export class PlayerController {
       -Math.cos(this.cameraYaw) * Math.cos(this.cameraPitch)
     );
 
+    if (this.isZooming) {
+      // Goc nhin thu nhat qua ong nhom 4.0x
+      camera.position.set(this.x, targetY + 0.15, this.z);
+      camera.lookAt(
+        this.x + lookDir.x * 20,
+        targetY + 0.15 + lookDir.y * 20,
+        this.z + lookDir.z * 20
+      );
+      return;
+    }
+
     const dist = 5.4;
     const rightOffset = new THREE.Vector3(
       Math.cos(this.cameraYaw),
       0,
       -Math.sin(this.cameraYaw)
-    ).multiplyScalar(0.45);
+    ).multiplyScalar(0.55);
 
     const desiredPos = new THREE.Vector3(
       this.x - lookDir.x * dist + rightOffset.x,
@@ -322,9 +468,9 @@ export class PlayerController {
     }
 
     camera.lookAt(
-      this.x + lookDir.x * 12 + rightOffset.x * 0.3,
-      targetY + lookDir.y * 12,
-      this.z + lookDir.z * 12 + rightOffset.z * 0.3
+      this.x + lookDir.x * 14 + rightOffset.x * 0.35,
+      targetY + lookDir.y * 14,
+      this.z + lookDir.z * 14 + rightOffset.z * 0.35
     );
   }
 

@@ -372,4 +372,37 @@ export class DuckMeshBuilder {
     wrapper.add(model);
     return wrapper;
   }
+
+  /**
+   * Nap dao cu (sung luc, kinh ram) tu file .glb, tu dong chuan hoa kich thuoc va can giua.
+   */
+  public static async loadPropModel(url: string, targetSize: number): Promise<THREE.Group> {
+    const gltf = await this.loader.loadAsync(url);
+    const model = gltf.scene;
+
+    model.traverse((child) => {
+      if ((child as THREE.Mesh).isMesh) {
+        const mesh = child as THREE.Mesh;
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+        for (const mat of materials) {
+          mat.side = THREE.DoubleSide;
+        }
+      }
+    });
+
+    const box = new THREE.Box3().setFromObject(model);
+    const size = box.getSize(new THREE.Vector3());
+    const maxDim = Math.max(size.x, size.y, size.z) || 1;
+    model.scale.setScalar(targetSize / maxDim);
+
+    const scaledBox = new THREE.Box3().setFromObject(model);
+    const center = scaledBox.getCenter(new THREE.Vector3());
+    model.position.sub(center);
+
+    const wrapper = new THREE.Group();
+    wrapper.add(model);
+    return wrapper;
+  }
 }
