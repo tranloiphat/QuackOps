@@ -9,13 +9,15 @@
     <div id="app">
       <canvas id="game-canvas"></canvas>
 
-      <!-- Minimal Step 3 HUD -->
-      <div class="hud-panel">
-        <div class="hud-title">QUACK OPS • STEP 3</div>
+      <!-- Top-Left: Disguise Controls & Debug State -->
+      <div class="hud-panel top-left">
+        <div class="hud-title">QUACK OPS • STEP 4 (DISGUISE &amp; FLOCK)</div>
         <div class="hud-keys">
           <span><kbd>WASD</kbd> Move / Swim</span>
+          <span><kbd>Q</kbd> Quack</span>
+          <span><kbd>E</kbd> Dive</span>
+          <span><kbd>F</kbd> Peck / Eat</span>
           <span><kbd>Space</kbd> Hop</span>
-          <span><kbd>Mouse</kbd> Look (<kbd>ESC</kbd> unlock)</span>
         </div>
         <div class="hud-debug">
           State: <strong id="hud-state">IDLE</strong>
@@ -26,8 +28,26 @@
         </div>
       </div>
 
+      <!-- Top-Right: Crumbs & Flock Count -->
+      <div class="hud-panel top-right">
+        <span>🦆 NPC Flock: <strong id="hud-flock">14</strong></span>
+        <span class="sep">|</span>
+        <span>🍞 Crumbs: <strong id="hud-crumbs">0</strong></span>
+      </div>
+
+      <!-- Bottom-Left: Stamina Bar -->
+      <div class="hud-panel bottom-left">
+        <div class="bar-label">
+          <span>STAMINA (HOLD E TO DIVE)</span>
+          <span id="hud-stamina-text">100%</span>
+        </div>
+        <div class="bar-track">
+          <div id="hud-stamina-fill" class="bar-fill" style="width: 100%"></div>
+        </div>
+      </div>
+
       <div id="lock-hint" class="lock-hint">
-        Click anywhere on the pond to lock mouse &amp; look around
+        Click anywhere on the pond to lock mouse &amp; blend into the flock
       </div>
     </div>
     <script type="module" src="/src/main.ts"></script>

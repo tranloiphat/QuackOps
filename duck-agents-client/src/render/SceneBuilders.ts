@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 
 export interface DockRect {
   minX: number;
@@ -319,12 +320,22 @@ export class SwampMapBuilder {
 
 export class DuckMeshBuilder {
   private static readonly loader = new GLTFLoader();
+  private static templatePromise: Promise<THREE.Group> | null = null;
 
   /**
-   * Nap file .glb tu public/assets/models/duck.glb,
-   * tu dong chuan hoa kich thuoc cao ~1.4 don vi va dat chan cham mat dat (y = 0).
+   * Flyweight Pattern: chi tai file duck.glb DUNG 1 LAN lam mau goc,
+   * sau do nhan ban (SkeletonUtils.clone) cho Player & 14 con vit NPC
+   * dung chung Geometry/Texture de tiet kiem RAM va giu 60 FPS muot.
    */
   public static async loadDuckModel(url = '/assets/models/duck.glb'): Promise<THREE.Group> {
+    if (!this.templatePromise) {
+      this.templatePromise = this.loadTemplate(url);
+    }
+    const template = await this.templatePromise;
+    return SkeletonUtils.clone(template) as THREE.Group;
+  }
+
+  private static async loadTemplate(url: string): Promise<THREE.Group> {
     const gltf = await this.loader.loadAsync(url);
     const model = gltf.scene;
 
@@ -334,6 +345,7 @@ export class DuckMeshBuilder {
         const mesh = child as THREE.Mesh;
         mesh.castShadow = true;
         mesh.receiveShadow = true;
+        mesh.frustumCulled = false;
         const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
         for (const mat of materials) {
           mat.side = THREE.DoubleSide;

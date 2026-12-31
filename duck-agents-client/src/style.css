@@ -19,16 +19,42 @@ body,
 
 .hud-panel {
   position: fixed;
-  top: 14px;
-  left: 14px;
   background: rgba(14, 28, 23, 0.78);
   border: 1px solid rgba(255, 255, 255, 0.14);
   backdrop-filter: blur(6px);
   border-radius: 10px;
   padding: 10px 14px;
   font-size: 12px;
-  line-height: 1.7;
+  line-height: 1.6;
   pointer-events: none;
+}
+
+.top-left {
+  top: 14px;
+  left: 14px;
+}
+
+.top-right {
+  top: 14px;
+  right: 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+}
+
+.top-right .sep {
+  opacity: 0.35;
+}
+
+.top-right strong {
+  color: #ffd84d;
+}
+
+.bottom-left {
+  bottom: 18px;
+  left: 18px;
+  width: 230px;
 }
 
 .hud-title {
@@ -63,6 +89,30 @@ body,
 
 .hud-debug strong {
   color: #ffd84d;
+}
+
+.bar-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #dce7e0;
+  margin-bottom: 5px;
+}
+
+.bar-track {
+  width: 100%;
+  height: 9px;
+  background: rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #f39c12, #ffd84d);
+  transition: width 0.08s linear;
 }
 
 .lock-hint {
